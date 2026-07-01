@@ -1,0 +1,64 @@
+# Configuration for the OOD robustness study on Tomato leaf disease classification
+# (ResNet-18 / PlantVillage) — mirrors the setup described in Sections 2-4 of the
+# accompanying work sample.
+
+data:
+  raw_dir: "data/raw"                 # where downloaded PlantVillage images live
+  processed_dir: "data/processed"     # train/val split with symlinks or copies
+  image_size: 224
+  classes:
+    - "Tomato___healthy"
+    - "Tomato___Late_blight"
+    - "Tomato___Early_blight"
+    - "Tomato___Leaf_Mold"
+    - "Tomato___Tomato_Yellow_Leaf_Curl_Virus"
+  train_split: 0.8
+  val_split: 0.2
+  seed: 42
+  batch_size: 32
+  num_workers: 4
+
+model:
+  architecture: "resnet18"
+  pretrained: true
+  num_classes: 5
+
+train:
+  epochs: 15
+  optimizer: "adam"
+  lr: 0.0001
+  weight_decay: 0.00001
+  loss: "cross_entropy"
+  device: "cuda"          # falls back to "cpu" automatically if unavailable
+  checkpoint_dir: "results/checkpoints"
+  log_every: 20
+
+adversarial_train:
+  enabled: false           # set true to reproduce Section 5.2 (FGSM/PGD training)
+  method: "pgd"             # "fgsm" or "pgd"
+  epsilon: 0.03137254901960784   # 8/255
+  pgd_alpha: 0.00784313725490196 # 2/255
+  pgd_steps: 7
+
+perturbations:
+  gaussian_noise:
+    sigmas: [0.05, 0.15]
+  motion_blur:
+    kernel_sizes: [7, 15]
+    angle_deg: 45
+  contrast_shift:
+    scales: [0.6]
+  combined:
+    gaussian_sigma: 0.1
+    motion_blur_kernel: 9
+    contrast_scale: 0.7
+
+uncertainty:
+  mc_dropout_passes: 20
+  dropout_p: 0.3
+  entropy_flag_threshold: 1.0   # nats; above this, trigger "high-uncertainty" fallback
+
+evaluation:
+  results_dir: "results"
+  figures_dir: "results/figures"
+  table_csv: "results/table1_robustness.csv"
